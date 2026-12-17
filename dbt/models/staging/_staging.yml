@@ -1,0 +1,114 @@
+# Staging tests use severity: warn for known data problems. A warning means
+# "the issue exists and is being handled" - the count goes in the DQ log.
+# Structural guarantees (keys, types) use the default severity: error.
+
+version: 2
+models:
+- name: stg_mvr__vehicles
+  description: Vehicle register, renamed/typed, one row per raw row, with dq_* flags. No rows removed.
+  columns:
+  - name: vehicle_id
+    description: OBJECTID from the register.
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: motive_power_clean
+    description: Upper-cased, trimmed motive power. Mapped to a powertrain via seed motive_power_mapping.
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('motive_power_mapping')
+          field: motive_power_clean
+        config:
+          severity: warn
+  - name: first_reg_year
+    data_tests:
+    - dbt_utils.accepted_range:
+        arguments:
+          min_value: '{{ var(''analysis_start_year'') }}'
+          max_value: '{{ var(''snapshot_date'')[0:4] }}'
+        config:
+          severity: warn
+  - name: first_reg_month
+    data_tests:
+    - dbt_utils.accepted_range:
+        arguments:
+          min_value: 1
+          max_value: 12
+        config:
+          severity: warn
+  - name: tla_normalised
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+- name: stg_evroam__stations
+  description: EV Roam stations, typed, coordinates repaired where swapped, dq_* flags. No rows removed.
+  columns:
+  - name: station_id
+    data_tests:
+    - unique
+    - not_null
+  - name: is_valid_location
+    description: True when the (repaired) point falls inside the NZ mainland or Chatham bounding box.
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - true
+        config:
+          severity: warn
+  - name: date_first_operational
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+- name: stg_evroam__connectors
+  description: One row per connector group per station, parsed from connectorsList.
+  columns:
+  - name: connector_group_id
+    data_tests:
+    - unique
+    - not_null
+  - name: station_id
+    data_tests:
+    - relationships:
+        arguments:
+          to: ref('stg_evroam__stations')
+          field: station_id
+  - name: current_type
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - AC
+          - DC
+        config:
+          severity: warn
+  - name: power_kw
+    data_tests:
+    - dbt_utils.accepted_range:
+        arguments:
+          min_value: 0
+          max_value: 400
+          inclusive: false
+        config:
+          severity: warn
+- name: stg_statsnz__ta_boundaries
+  description: Stats NZ TA boundaries as GEOMETRY (EPSG:4326).
+  columns:
+  - name: ta_code
+    data_tests:
+    - unique
+    - not_null
+- name: stg_statsnz__ta_population
+  description: Population estimates by TA and year.
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - ta_code
+        - population_year
+      config:
+        severity: warn

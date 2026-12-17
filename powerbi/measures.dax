@@ -1,0 +1,136 @@
+// =====================================================================
+// Power BI measures  |  put these in a dedicated "_Measures" table
+// Tables imported from ev_nz.marts (+ ev_nz.reference.charging_benchmarks).
+// The year table drives everything: cumulative columns are read for the
+// LATEST year in the current filter context (semi-additive pattern), so the
+// same measure works on a card (2026) and on a line chart (each year).
+// =====================================================================
+
+// ---------- Demand scenario (disconnected slicer table) ----------
+// Create with: Modeling > New table
+// Demand Scenario = DATATABLE("Scenario", STRING, {{"BEV only"}, {"BEV + PHEV"}})
+
+Selected Scenario =
+    SELECTEDVALUE ( 'Demand Scenario'[Scenario], "BEV only" )
+
+Selected Year =
+    MAX ( dim_year[year] )
+
+// ---------- Demand ----------
+BEV Fleet =
+    VAR y = [Selected Year]
+    RETURN CALCULATE ( SUM ( mart_supply_demand_by_region_year[cum_bev] ), dim_year[year] = y )
+
+PHEV Fleet =
+    VAR y = [Selected Year]
+    RETURN CALCULATE ( SUM ( mart_supply_demand_by_region_year[cum_phev] ), dim_year[year] = y )
+
+EV Fleet (scenario) =
+    [BEV Fleet] + IF ( [Selected Scenario] = "BEV + PHEV", [PHEV Fleet], 0 )
+
+New EVs in Year (scenario) =
+    SUM ( mart_supply_demand_by_region_year[new_bev] )
+        + IF ( [Selected Scenario] = "BEV + PHEV", SUM ( mart_supply_demand_by_region_year[new_phev] ), 0 )
+
+// ---------- Supply ----------
+// "_all" includes stations without an opening date (added in 2026 only).
+// Use the "(dated)" versions on trend visuals to avoid a false 2026 jump.
+Charging Sites =
+    VAR y = [Selected Year]
+    RETURN CALCULATE ( SUM ( mart_supply_demand_by_region_year[cum_sites_all] ), dim_year[year] = y )
+
+Charging Sites (dated) =
+    VAR y = [Selected Year]
+    RETURN CALCULATE ( SUM ( mart_supply_demand_by_region_year[cum_sites_dated] ), dim_year[year] = y )
+
+Public Connectors =
+    VAR y = [Selected Year]
+    RETURN CALCULATE ( SUM ( mart_supply_demand_by_region_year[cum_connectors_all] ), dim_year[year] = y )
+
+Public Connectors (dated) =
+    VAR y = [Selected Year]
+    RETURN CALCULATE ( SUM ( mart_supply_demand_by_region_year[cum_connectors_dated] ), dim_year[year] = y )
+
+Fast Connectors =
+    VAR y = [Selected Year]
+    RETURN CALCULATE ( SUM ( mart_supply_demand_by_region_year[cum_fast_connectors_all] ), dim_year[year] = y )
+
+Public kW =
+    VAR y = [Selected Year]
+    RETURN CALCULATE ( SUM ( mart_supply_demand_by_region_year[cum_kw_all] ), dim_year[year] = y )
+
+Public kW (dated) =
+    VAR y = [Selected Year]
+    RETURN CALCULATE ( SUM ( mart_supply_demand_by_region_year[cum_kw_dated] ), dim_year[year] = y )
+
+New Connectors in Year (dated) =
+    SUM ( mart_supply_demand_by_region_year[new_connectors_dated] )
+
+// ---------- Benchmark (EU AFIR fleet-based target) ----------
+AFIR kW per BEV =
+    LOOKUPVALUE ( charging_benchmarks[benchmark_value], charging_benchmarks[benchmark_id], "AFIR_BEV_KW" )
+
+AFIR kW per PHEV =
+    LOOKUPVALUE ( charging_benchmarks[benchmark_value], charging_benchmarks[benchmark_id], "AFIR_PHEV_KW" )
+
+AFIR Required kW (scenario) =
+    [BEV Fleet] * [AFIR kW per BEV]
+        + IF ( [Selected Scenario] = "BEV + PHEV", [PHEV Fleet] * [AFIR kW per PHEV], 0 )
+
+AFIR Attainment % =
+    DIVIDE ( [Public kW], [AFIR Required kW (scenario)] )
+
+AFIR Attainment % (dated) =
+    DIVIDE ( [Public kW (dated)], [AFIR Required kW (scenario)] )
+
+kW Gap vs AFIR =
+    [Public kW] - [AFIR Required kW (scenario)]
+
+// ---------- Ratios ----------
+kW per EV =
+    DIVIDE ( [Public kW], [EV Fleet (scenario)] )
+
+kW per EV (dated) =
+    DIVIDE ( [Public kW (dated)], [EV Fleet (scenario)] )
+
+EVs per Connector =
+    DIVIDE ( [EV Fleet (scenario)], [Public Connectors] )
+
+EVs per Connector (dated) =
+    DIVIDE ( [EV Fleet (scenario)], [Public Connectors (dated)] )
+
+EVs per Fast Connector =
+    DIVIDE ( [EV Fleet (scenario)], [Fast Connectors] )
+
+Population =
+    VAR y = [Selected Year]
+    RETURN CALCULATE ( SUM ( mart_supply_demand_by_region_year[population] ), dim_year[year] = y )
+
+EVs per 1,000 People =
+    DIVIDE ( [EV Fleet (scenario)] * 1000, [Population] )
+
+Connectors per 10k People =
+    DIVIDE ( [Public Connectors] * 10000, [Population] )
+
+// ---------- Growth ----------
+EV Fleet Growth % YoY =
+    VAR y = [Selected Year]
+    VAR prev = CALCULATE ( [EV Fleet (scenario)], dim_year[year] = y - 1 )
+    RETURN DIVIDE ( [EV Fleet (scenario)] - prev, prev )
+
+Connector Growth % YoY (dated) =
+    VAR y = [Selected Year]
+    VAR prev = CALCULATE ( [Public Connectors (dated)], dim_year[year] = y - 1 )
+    RETURN DIVIDE ( [Public Connectors (dated)] - prev, prev )
+
+// ---------- Text for the overview page ----------
+Headline =
+    VAR att = [AFIR Attainment %]
+    RETURN
+        "Public charging capacity is " & FORMAT ( att, "0%" )
+            & " of the EU AFIR benchmark (" & [Selected Scenario] & "), "
+            & FORMAT ( [kW per EV], "0.00" ) & " kW per EV vs "
+            & FORMAT ( [AFIR kW per BEV], "0.0" ) & " kW target."
+
+Data As At =
+    "Data as at 31 May 2026 (NZTA Motor Vehicle Register, NZTA EV Roam, Stats NZ)"

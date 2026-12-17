@@ -1,0 +1,43 @@
+name: firn_ev_charging
+version: "1.0.0"
+config-version: 2
+profile: firn_ev_charging        # dbt Cloud ignores this; used for dbt Core
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  snapshot_date: "2026-05-31"        # both source files are snapshots at this date
+  analysis_start_year: 2015          # first NZ registrations in the file start here
+  fast_charger_min_kw: 50            # DC >= 50 kW counted as "fast"
+  # Vehicle types treated as light vehicles (demand for public car chargers).
+  light_vehicle_types: ["PASSENGER CAR/VAN", "GOODS VAN/TRUCK/UTILITY"]
+  # NZ bounding boxes for location validation (WGS84)
+  nz_mainland_bbox: {min_lat: -47.6, max_lat: -34.0, min_lon: 166.0, max_lon: 178.9}
+  nz_chatham_bbox:  {min_lat: -44.6, max_lat: -43.5, min_lon: -177.0, max_lon: -175.8}
+
+models:
+  firn_ev_charging:
+    staging:
+      +schema: staging
+      +materialized: view          # thin, always reflects raw
+    intermediate:
+      +schema: intermediate
+      +materialized: table         # spatial join is worth persisting
+    marts:
+      +schema: marts
+      +materialized: table         # what Power BI imports
+      +persist_docs: {relation: true, columns: true}
+
+seeds:
+  firn_ev_charging:
+    +schema: reference
+    motive_power_mapping:
+      +column_types: {motive_power_clean: string, powertrain: string, plugs_in: boolean}
+    tla_name_overrides:
+      +column_types: {source_name_normalised: string, ta_name_normalised: string}
+    charging_benchmarks:
+      +column_types: {benchmark_value: double}

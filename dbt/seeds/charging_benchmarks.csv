@@ -1,0 +1,4 @@
+benchmark_id,benchmark_name,metric,benchmark_value,unit,source,notes
+AFIR_BEV_KW,EU AFIR fleet-based target (BEV),public_kw_per_bev,1.3,kW per BEV,EU Regulation 2023/1804 (AFIR) Art. 3,Primary benchmark. Capacity-based so it rewards fast chargers
+AFIR_PHEV_KW,EU AFIR fleet-based target (PHEV),public_kw_per_phev,0.8,kW per PHEV,EU Regulation 2023/1804 (AFIR) Art. 3,Applied to PHEVs in the AFIR required-kW calculation
+EU_10_EV_PER_POINT,EU Directive 2014/94 indicative ratio,evs_per_connector,10,plug-in EVs per public charge point,EU Directive 2014/94/EU recital (indicative),Older count-based rule of thumb; verify before quoting

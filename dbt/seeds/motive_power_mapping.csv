@@ -1,0 +1,13 @@
+motive_power_clean,powertrain,plugs_in,notes
+ELECTRIC,BEV,true,Battery electric
+PLUGIN PETROL HYBRID,PHEV,true,Plug-in hybrid
+PLUG-IN PETROL HYBRID,PHEV,true,Spelling variant
+PLUGIN DIESEL HYBRID,PHEV,true,Plug-in hybrid
+PLUG-IN DIESEL HYBRID,PHEV,true,Spelling variant
+ELECTRIC [PETROL EXTENDED],PHEV,true,Range-extender EV (e.g. BMW i3 REx); treated as plug-in hybrid
+ELECTRIC [DIESEL EXTENDED],PHEV,true,Range-extender EV; treated as plug-in hybrid
+PETROL HYBRID,HEV,false,Self-charging hybrid - never uses public chargers
+DIESEL HYBRID,HEV,false,Self-charging hybrid - never uses public chargers
+PETROL ELECTRIC HYBRID,HEV,false,Spelling variant
+HYDROGEN FUEL CELL,FCEV,false,Fuel cell - not a public charging user
+ELECTRIC FUEL CELL HYDROGEN,FCEV,false,Fuel cell variant

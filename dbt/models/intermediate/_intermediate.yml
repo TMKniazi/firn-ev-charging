@@ -1,0 +1,79 @@
+version: 2
+models:
+- name: int_regions
+  description: Territorial authorities (excluding Area Outside TA) with latest population.
+  columns:
+  - name: ta_code
+    data_tests:
+    - unique
+    - not_null
+  - name: population_latest
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+- name: int_region_population_by_year
+  description: Population per TA per analysis year; latest estimate carried forward.
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - ta_code
+        - year
+- name: int_vehicles_classified
+  description: De-duplicated vehicles with powertrain (BEV/PHEV/HEV/FCEV), light-vehicle flag, TA and is_in_scope.
+  columns:
+  - name: powertrain
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - BEV
+          - PHEV
+          - HEV
+          - FCEV
+          - UNMAPPED
+    - accepted_values:
+        arguments:
+          values:
+          - BEV
+          - PHEV
+          - HEV
+          - FCEV
+        name: no_unmapped_motive_power
+        config:
+          severity: warn
+  - name: ta_code
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_region')
+          field: ta_code
+- name: int_stations_located
+  description: Valid, de-duplicated stations assigned to a TA by point-in-polygon (nearest TA fallback), with operative
+    capacity.
+  columns:
+  - name: station_id
+    data_tests:
+    - unique
+    - not_null
+  - name: ta_code
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('int_regions')
+          field: ta_code
+  - name: ta_assignment_method
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - contained
+          - nearest
+  - name: total_kw_operative
+    data_tests:
+    - dbt_utils.accepted_range:
+        arguments:
+          min_value: 0

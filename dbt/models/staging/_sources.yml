@@ -1,0 +1,24 @@
+version: 2
+sources:
+- name: raw
+  description: Files loaded unchanged by databricks/01_ingest_raw.sql. All snapshots as at 31 May 2026.
+  database: '{{ target.catalog }}'
+  schema: raw
+  tables:
+  - name: mvr_vehicles
+    description: NZTA Motor Vehicle Register, electric and hybrid vehicles only, first NZ registration 2015 - May
+      2026. All columns STRING.
+    columns:
+    - name: OBJECTID
+      data_tests:
+      - not_null
+  - name: evroam_stations
+    description: NZTA EV Roam public charging stations. One row per JSON record; `record` is VARIANT.
+    columns:
+    - name: record
+      data_tests:
+      - not_null
+  - name: statsnz_ta_boundaries
+    description: Stats NZ Territorial Authority 2025 generalised boundaries (WKT, EPSG:4326). Additional source.
+  - name: statsnz_ta_population
+    description: Stats NZ subnational population estimates by Territorial Authority. Additional source.

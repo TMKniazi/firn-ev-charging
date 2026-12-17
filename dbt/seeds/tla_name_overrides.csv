@@ -1,0 +1,10 @@
+source_name_normalised,ta_name_normalised,notes
+MANUKAU,AUCKLAND,Pre-2010 Auckland council name still in register
+NORTH SHORE,AUCKLAND,Pre-2010 Auckland council name
+WAITAKERE,AUCKLAND,Pre-2010 Auckland council name
+RODNEY,AUCKLAND,Pre-2010 Auckland council name
+PAPAKURA,AUCKLAND,Pre-2010 Auckland council name
+FRANKLIN,AUCKLAND,Pre-2010 council; mostly Auckland (part went to Waikato/Hauraki) - accepted approximation
+WANGANUI,WHANGANUI,Old spelling
+AUKLAND,AUCKLAND,Typo found in profiling (200 rows)
+CHATHAM ISLANDS,CHATHAM ISLANDS,Explicit to document Chatham handling
