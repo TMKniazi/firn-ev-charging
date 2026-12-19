@@ -7,6 +7,9 @@
 --   * Every row carries _source_file and _loaded_at for lineage.
 --   * CREATE OR REPLACE = full reload. Fine for one-off snapshots; on a real
 --     project this would be COPY INTO / Auto Loader (incremental).
+--   * Column mapping ('name' mode) on every CSV table: source headers are kept
+--     exactly as delivered, even with spaces or brackets (the Stats NZ file has
+--     'Year at 30 June'), instead of the load failing or columns being renamed.
 -- =====================================================================
 USE CATALOG ev_nz;
 
@@ -14,6 +17,7 @@ USE CATALOG ev_nz;
 -- 1. Motor Vehicle Register (CSV)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE TABLE raw.mvr_vehicles
+TBLPROPERTIES ('delta.columnMapping.mode' = 'name')
 COMMENT 'NZTA Motor Vehicle Register snapshot 31 May 2026 (EV + hybrid only). Raw, all strings.'
 AS
 SELECT
@@ -64,6 +68,7 @@ FROM records;
 -- 3. Stats NZ Territorial Authority boundaries (CSV with WKT geometry)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE TABLE raw.statsnz_ta_boundaries
+TBLPROPERTIES ('delta.columnMapping.mode' = 'name')
 COMMENT 'Stats NZ Territorial Authority 2025 generalised boundaries, WKT in EPSG:4326.'
 AS
 SELECT *, _metadata.file_name AS _source_file, current_timestamp() AS _loaded_at
@@ -76,6 +81,7 @@ FROM read_files(
 -- 4. Stats NZ population estimates by TA (CSV)  -- optional, but provided.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE TABLE raw.statsnz_ta_population
+TBLPROPERTIES ('delta.columnMapping.mode' = 'name')
 COMMENT 'Stats NZ subnational population estimates by Territorial Authority.'
 AS
 SELECT *, _metadata.file_name AS _source_file, current_timestamp() AS _loaded_at
