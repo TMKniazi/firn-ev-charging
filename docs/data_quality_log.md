@@ -1,5 +1,5 @@
 # Data quality log
-Counts below come from profiling the delivered files (`databricks/02_profile.sql`, plus a local check of the same rules). After `dbt build`, check them against `ev_nz.marts.mart_data_quality_summary`. The two should match; any difference means a rule behaves differently in Databricks.
+Counts come from `ev_nz.marts.mart_data_quality_summary`, produced by the pipeline on every run, and were cross-checked against an independent local profile of the files. National totals matched exactly (95,576 BEV · 47,117 PHEV · 633 sites · 1,871 operative connectors · 1,094 fast · 132,216 kW). The summary counts staging rows, which by design still include duplicates; that is why some counts are one higher than the deduplicated figures quoted below (e.g. 695 vs 694 missing TLA).
 
 **Handling key:**
 - **Fixed:** corrected in the pipeline.
@@ -10,7 +10,7 @@ Counts below come from profiling the delivered files (`databricks/02_profile.sql
 ## Source row counts
 | Source | Raw rows | Result |
 |---|---|---|
-| Motor Vehicle Register | 549,664 | 549,012 after removing duplicates. Demand (light vehicles): 95,576 BEV, 47,117 PHEV |
+| Motor Vehicle Register | 549,665 | 549,013 after removing duplicates. Demand (light vehicles): 95,576 BEV, 47,117 PHEV |
 | EV Roam stations | 634 sites, 1,248 connector groups, 1,989 connectors | 633 sites. 1,871 operative connectors (1,094 fast), 132,216 kW |
 | Stats NZ TA boundaries | 68 | 67 TAs (excludes 999 Area Outside TA). All 634 stations matched by point-in-polygon; every register TLA name matched (after AUKLAND fix) |
 | Stats NZ population | 1,068 (89 areas x 12 years) | 804 TA-year rows. Auckland local boards and NZ total dropped by design; all 67 TAs match on code |
@@ -41,9 +41,10 @@ Counts below come from profiling the delivered files (`databricks/02_profile.sql
 | E6 | `numberOfConnectors` = 40 but the list itemises 4 (bp Lincoln Road) | List vs field comparison | **Fixed**: itemised list used | 1 | Avoids +36 phantom connectors |
 | E7 | Connectors labelled DC with AC plug types (e.g. "DC, 3 kW, Type 2 Tethered") | kW vs current type | **Fixed**: AC/DC taken from the plug type | 94 groups | None counted as fast. Correct AC/DC split |
 | E8 | Type 1 plug rated 32 kW (Ormiston Town Centre). Type 1 maximum is 7.4 kW; probably amps entered as kW | Plug standard limits | **Fixed**: capped at 7.4 kW | 1 group (4 plugs) | −98 kW |
-| E9 | DC connectors at 7–16 kW with CCS/CHAdeMO plugs | DC < 20 kW check | **Flagged**, accepted. Not counted as fast | [see summary] | Minor |
+| E9 | DC connectors at 7–16 kW with CCS/CHAdeMO plugs | DC < 20 kW check | **Flagged**, accepted. Not counted as fast | 4 groups | Minor |
+| E9b | AC connectors above 43 kW | AC limit check | **Flagged**, accepted | 10 groups | Minor; kW counted as stated |
 | E10 | Connector status Inoperative | Status parse | **Excluded** from supply | 72 groups | Reduces supply |
 | E11 | Connector status Unknown (mostly 2016 Vector records) | Status parse | **Excluded** from supply: drivers can't rely on them | 28 groups | Reduces supply slightly |
-| E12 | Different listings within ~30 m of each other (e.g. an old Vector record and a newer ChargeNet record at the same Newmarket substation) | Proximity self-join | **Flagged**, accepted. Can't tell whether it's an upgrade or two separate chargers | [≈ 28 sites] | Possible double count. Many of the old records are Unknown/Inoperative, so already excluded from supply |
+| E12 | Different listings within ~30 m of each other (e.g. an old Vector record and a newer ChargeNet record at the same Newmarket substation) | Proximity self-join | **Flagged**, accepted. Can't tell whether it's an upgrade or two separate chargers | 28 sites | Possible double count. Many of the old records are Unknown/Inoperative, so already excluded from supply |
 | E13 | Coverage: EV Roam is 87% fast-DC by kW and has only 431 operative AC connectors | Profiling | **Accepted**, stated as a major caveat | n/a | Destination/AC charging is under-represented, so "EVs per charge point" looks worse than reality |
 | E14 | Survivor bias: decommissioned chargers are absent | Domain knowledge | **Accepted** | n/a | Early-year supply slightly understated |
