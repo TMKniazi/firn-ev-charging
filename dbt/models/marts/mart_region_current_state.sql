@@ -37,9 +37,13 @@ scored as (
         s.cum_connectors_all                              as connectors,
         s.cum_fast_connectors_all                         as fast_connectors,
         s.cum_kw_all                                      as public_kw,
-        s.afir_required_kw,
-        s.cum_kw_all - s.afir_required_kw                 as kw_surplus_vs_afir,
-        s.cum_kw_all / nullif(s.afir_required_kw, 0)      as afir_attainment,
+        -- Headline basis = battery EVs only (1.3 kW per BEV), matching the
+        -- national 106% figure. The BEV + PHEV basis is kept alongside.
+        s.afir_required_kw_bev_only                       as afir_required_kw,
+        s.cum_kw_all - s.afir_required_kw_bev_only        as kw_surplus_vs_afir,
+        s.cum_kw_all / nullif(s.afir_required_kw_bev_only, 0) as afir_attainment,
+        s.afir_required_kw                                as afir_required_kw_incl_phev,
+        s.cum_kw_all / nullif(s.afir_required_kw, 0)      as afir_attainment_incl_phev,
         s.cum_kw_all / nullif(s.cum_bev, 0)               as kw_per_bev,
         s.cum_bev / nullif(s.cum_connectors_all, 0)       as bev_per_connector,
         s.cum_bev * 1000.0 / nullif(s.population, 0)      as bev_per_1000_people,
